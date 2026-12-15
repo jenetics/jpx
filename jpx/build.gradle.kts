@@ -1,3 +1,5 @@
+import io.jenetics.gradle.dsl.moduleName
+
 /*
  * Java GPX Library (@__identifier__@).
  * Copyright (c) @__year__@ Franz Wilhelmstötter
@@ -31,10 +33,10 @@ plugins {
 
 description = "JPX - Java GPX (GPS) Library"
 
-extra["moduleName"] = "io.jenetics.jpx"
+moduleName = "io.jenetics.jpx"
 
 dependencies {
-	testImplementation(libs.assertj)
+	testImplementation(libs.assertj.core)
 	testImplementation(libs.equalsverifier)
 	testImplementation(libs.prngine)
 	testImplementation(libs.testng)

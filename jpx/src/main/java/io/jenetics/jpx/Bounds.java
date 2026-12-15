@@ -117,8 +117,7 @@ public final class Bounds implements Serializable {
 
 	@Override
 	public boolean equals(final Object obj) {
-		return obj == this ||
-			obj instanceof  Bounds bounds &&
+		return obj instanceof  Bounds bounds &&
 			Objects.equals(bounds._minLatitude, _minLatitude) &&
 			Objects.equals(bounds._minLongitude, _minLongitude) &&
 			Objects.equals(bounds._maxLatitude, _maxLatitude) &&
@@ -140,13 +139,12 @@ public final class Bounds implements Serializable {
 	 * Return a collector which calculates the bounds of a given way-point
 	 * stream. The following example shows how to calculate the bounds of all
 	 * track-points of a given GPX object.
-	 *
-	 * <pre>{@code
+	 * {@snippet lang="java":
 	 * final Bounds bounds = gpx.tracks()
 	 *     .flatMap(Track::segments)
 	 *     .flatMap(TrackSegment::points)
 	 *     .collect(Bounds.toBounds());
-	 * }</pre>
+	 * }
 	 *
 	 * If the collecting way-point stream is empty, the collected {@code Bounds}
 	 * object is {@code null}.
@@ -218,7 +216,7 @@ public final class Bounds implements Serializable {
 	 * @return a new {@code Bounds} object with the given extent
 	 * @throws IllegalArgumentException if the latitude values are not within
 	 *         the range of {@code [-90..90]}
-	 * @throws IllegalArgumentException if the longitudes value are not within
+	 * @throws IllegalArgumentException if the longitude values are not within
 	 *         the range of {@code [-180..180]}
 	 */
 	public static Bounds of(

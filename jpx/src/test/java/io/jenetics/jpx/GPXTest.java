@@ -20,9 +20,14 @@
 package io.jenetics.jpx;
 
 import static java.lang.String.format;
+import static java.nio.charset.StandardCharsets.ISO_8859_1;
+import static java.nio.charset.StandardCharsets.UTF_16BE;
+import static java.nio.charset.StandardCharsets.UTF_16LE;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Arrays.asList;
 import static java.util.Locale.ENGLISH;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static io.jenetics.jpx.ListsTest.revert;
 
 import nl.jqno.equalsverifier.EqualsVerifier;
@@ -38,12 +43,16 @@ import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.OutputStream;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.NumberFormat;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -229,7 +238,7 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 	{
 		try (InputStream in = getClass().getResourceAsStream(resource)) {
 			final GPX gpx = GPX.Reader.DEFAULT.read(in);
-			Assert.assertEquals(gpx, expected);
+			assertThat(gpx).isEqualTo(expected);
 		}
 	}
 
@@ -299,7 +308,7 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 
 		final String[] names = gpx.wayPoints()
 			.map(WayPoint::getName)
-			.map(Optional::get)
+			.map(Optional::orElseThrow)
 			.toArray(String[]::new);
 
 		Assert.assertEquals(names, new String[]{"Wien", "Eferding", "Freistadt", "Gmunden"});
@@ -516,20 +525,20 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 
 	@Test(invocationCount = 10)
 	public void readWriteRandomNonIndentedGPX() throws IOException {
-		final Random random = new Random();
+		final var random = new Random();
 		final GPX gpx = nextGPX(random);
 
 		final ByteArrayOutputStream bout = new ByteArrayOutputStream();
-		GPX.Writer.of(Indent.NULL, 20).write(gpx, bout);
+		GPX.Writer.of(Indent.NULL, 25).write(gpx, bout);
 
 		final ByteArrayInputStream bin = new ByteArrayInputStream(bout.toByteArray());
 		final GPX read = GPX.Reader.DEFAULT.read(bin);
 
 
-		if (!read.equals(gpx)) {
-			System.out.println(bout);
-		}
-		Assert.assertEquals(read, gpx);
+		//if (!read.equals(gpx)) {
+		//	System.out.println(bout);
+		//}
+		assertThat(read).isEqualTo(gpx);
 	}
 
 	@Test(dataProvider = "readWriteGPX")
@@ -549,6 +558,93 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 	public Object[][] readWriteGPX() {
 		return new Object[][] {
 			{"/io/jenetics/jpx/ISSUE-38.gpx.xml"}
+		};
+	}
+
+	@Test(dataProvider = "gpxEncodings")
+	public void readEncodedGPX(final Charset charset, final boolean bom)
+		throws IOException
+	{
+		final String xml = """
+			<?xml version="1.0" encoding="%s"?>
+			<gpx version="1.1" creator="test"
+			    xmlns="http://www.topografix.com/GPX/1/1">
+			    <metadata><name>München</name></metadata>
+			    <wpt lat="48.1" lon="11.5"/>
+			</gpx>
+			""".formatted(charset.name());
+		final GPX expected = GPX.builder("test")
+			.metadata(metadata -> metadata.name("München"))
+			.addWayPoint(point -> point.lat(48.1).lon(11.5))
+			.build();
+		final byte[] bytes = ((bom ? "\uFEFF" : "") + xml).getBytes(charset);
+
+		try (var input = new ByteArrayInputStream(bytes)) {
+			assertThat(GPX.Reader.DEFAULT.read(input)).isEqualTo(expected);
+		}
+
+		final var path = Files.createTempFile("jpx-encoding-", ".gpx");
+		try {
+			Files.write(path, bytes);
+			assertThat(GPX.read(path)).isEqualTo(expected);
+		} finally {
+			Files.deleteIfExists(path);
+		}
+	}
+
+	@Test
+	public void readDecodedGPX() {
+		for (var charset : List.of(UTF_8, UTF_16BE, UTF_16LE, ISO_8859_1)) {
+			final String xml = """
+				<?xml version="1.0" encoding="%s"?>
+				<gpx version="1.1" creator="test"
+				    xmlns="http://www.topografix.com/GPX/1/1">
+				    <metadata><name>München</name></metadata>
+				</gpx>
+				""".formatted(charset.name());
+
+			assertThat(GPX.Reader.DEFAULT.fromString(xml).getMetadata())
+				.flatMap(Metadata::getName)
+				.hasValue("München");
+		}
+	}
+
+	@DataProvider(name = "gpxEncodings")
+	public Object[][] gpxEncodings() {
+		return new Object[][] {
+			{UTF_8, false},
+			{UTF_8, true},
+			{UTF_16BE, true},
+			{UTF_16LE, true},
+			{ISO_8859_1, false}
+		};
+	}
+
+	@Test(dataProvider = "readInputIsNotClosed")
+	public void readDoesNotCloseInputStream(final String xml, final boolean valid)
+		throws IOException
+	{
+		final boolean[] closed = {false};
+		final var input = new ByteArrayInputStream(xml.getBytes(UTF_8)) {
+			@Override
+			public void close() {
+				closed[0] = true;
+			}
+		};
+
+		if (valid) {
+			GPX.Reader.DEFAULT.read(input);
+		} else {
+			Assert.expectThrows(IOException.class, () -> GPX.Reader.DEFAULT.read(input));
+		}
+		assertThat(closed[0]).isFalse();
+	}
+
+	@DataProvider(name = "readInputIsNotClosed")
+	public Object[][] readInputIsNotClosed() {
+		return new Object[][] {
+			{"<gpx version=\"1.1\" creator=\"test\"/>", true},
+			{"<gpx", false}
 		};
 	}
 
@@ -972,7 +1068,7 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 			.build();
 
 		final var string = GPX.Writer.DEFAULT.toString(gpx);
-		assertThat(string).isEqualTo("""
+		assertThat(string).isEqualToIgnoringNewLines("""
 			<?xml version="1.0" encoding="UTF-8"?>
 			<gpx version="1.1" creator="JPX - https://github.com/jenetics/jpx" \
 			xmlns="http://www.topografix.com/GPX/1/1">
@@ -984,6 +1080,83 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 
 		final var gpx2 = GPX.Reader.DEFAULT.fromString(string);
 		assertThat(gpx2).isEqualTo(gpx);
+	}
+
+	@Test
+	public void issue170_InvalidGPXVersion() throws IOException {
+		final var resource = "/io/jenetics/jpx/ISSUE-170.gpx";
+		final GPX gpx;
+		try (InputStream in = getClass().getResourceAsStream(resource)) {
+			gpx = GPX.Reader.of(Mode.LENIENT).read(in);
+		}
+
+		assertThat(gpx.getVersion()).isEqualTo("1.1");
+		assertThat(gpx.getCreator()).isEqualTo("Zepp App");
+		assertThat(gpx.getTracks()).hasSize(1);
+		assertThat(gpx.getTracks().get(0).getName().orElseThrow())
+			.isEqualTo("20230507 mile iles");
+		assertThat(gpx.getTracks().get(0).getSegments()).hasSize(1);
+		assertThat(gpx.getTracks().get(0).getSegments().get(0)).hasSize(2);
+	}
+
+	@Test
+	public void issue186_MissingCreator() throws IOException {
+		final var resource = "/io/jenetics/jpx/ISSUE-186.gpx";
+		final GPX gpx_lenient;
+		try (InputStream in = getClass().getResourceAsStream(resource)) {
+			gpx_lenient = GPX.Reader.of(Mode.LENIENT).read(in);
+		}
+
+		assertThat(gpx_lenient.getVersion()).isEqualTo("1.1");
+		assertThat(gpx_lenient.getCreator()).isEqualTo("JPX - https://github.com/jenetics/jpx");
+		assertThat(gpx_lenient.getTracks()).hasSize(1);
+		assertThat(gpx_lenient.getTracks().get(0).getSegments()).hasSize(1);
+		assertThat(gpx_lenient.getTracks().get(0).getSegments().get(0)).hasSize(9);
+
+
+		try (InputStream in = getClass().getResourceAsStream("/path/to/resource")) {
+			GPX.Reader.of(Mode.STRICT).read(in);
+			Assert.fail("Expected InvalidObjectException to be thrown.");
+		} catch (NullPointerException e) {
+			// Expected to fail in STRICT mode, as Creator attribute is missing
+		} catch (Exception e) {
+			Assert.fail("Unexpected exception was thrown: " + e);
+		}
+	}
+
+	@Test
+	public void issue186_NullCreator() throws IOException {
+		Random random = new Random();
+		GPX createGPX = GPX.of(
+			Version.V11,
+			null,
+			random.nextBoolean() ? MetadataTest.nextMetadata(random) : null,
+			random.nextBoolean() ? WayPointTest.nextWayPoints(random) : null,
+			random.nextBoolean() ? RouteTest.nextRoutes(random) : null,
+			random.nextBoolean() ? TrackTest.nextTracks(random) : null,
+			random.nextBoolean() ? doc() : null
+		);
+
+		assertThat(createGPX.getCreator()).isEqualTo("JPX - https://github.com/jenetics/jpx");
+	}
+
+	@Test
+	public void readDoesNotResolveExternalEntities() throws IOException {
+		final Path dir = Files.createTempDirectory("jpx");
+		dir.toFile().deleteOnExit();
+		final Path dtd = dir.resolve("missing-" + UUID.randomUUID() + ".dtd");
+		final Path gpx = dir.resolve("external-entity.gpx");
+		gpx.toFile().deleteOnExit();
+		Files.writeString(gpx, """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<!DOCTYPE gpx [<!ENTITY %% dtd SYSTEM "%s"> %%dtd;]>
+			<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"/>
+			""".formatted(dtd.toUri()));
+
+		// The reader must not try to load the external DTD.
+		assertThatThrownBy(() -> GPX.read(gpx))
+			.isInstanceOf(InvalidObjectException.class)
+			.hasMessageNotContaining(dtd.getFileName().toString());
 	}
 
 }

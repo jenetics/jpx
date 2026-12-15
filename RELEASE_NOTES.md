@@ -1,5 +1,39 @@
 ## Release notes
 
+### [4.0.2](https://github.com/jenetics/jpx/releases/tag/v4.0.2)
+
+#### Bugs
+
+* [#196](https://github.com/jenetics/jpx/issues/196): Duplicate links make WayPoint.equals asymmetric.
+* [#198](https://github.com/jenetics/jpx/issues/198): Fix writing GPX extensions with Woodstox.
+* [GHSA-936h-v3h9-5r32](https://github.com/jenetics/jpx/security/advisories/GHSA-936h-v3h9-5r32): Disable DTD and external entity processing when reading XML (XXE). Reported by Nathan Cross (CyberBadger).
+
+### [4.0.1](https://github.com/jenetics/jpx/releases/tag/v4.0.1)
+
+#### Bugs
+
+* [#190](https://github.com/jenetics/jpx/issues/190): GPX.read cannot handle Files with BOM.
+
+### [4.0.0](https://github.com/jenetics/jpx/releases/tag/v4.0.0)
+
+#### Improvements
+
+* [#177](https://github.com/jenetics/jpx/issues/177): Convert 'geom' classes to records.
+* [#192](https://github.com/jenetics/jpx/issues/192): Update library to Java 25.
+
+### [3.2.1](https://github.com/jenetics/jpx/releases/tag/v3.2.1)
+
+#### Improvements
+
+* [#186](https://github.com/jenetics/jpx/issues/186): LENIENT mode allows GPX tags without creator attributes.
+
+### [3.2.0](https://github.com/jenetics/jpx/releases/tag/v3.2.0)
+
+#### Improvements
+
+* [#183](https://github.com/jenetics/jpx/issues/183): Update Gradle to 8.11 and improve build scripts.
+* [#181](https://github.com/jenetics/jpx/pull/181): Update code examples in README.
+
 ### [3.0.1](https://github.com/jenetics/jpx/releases/tag/v3.0.1)
 
 #### Bugs

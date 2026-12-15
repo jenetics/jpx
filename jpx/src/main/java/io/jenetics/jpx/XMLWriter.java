@@ -55,7 +55,7 @@ interface XMLWriter<T> {
 	/**
 	 * Maps this writer to a different base type. Mapping to a different data
 	 * type is necessary when you are going to write <em>sub</em>-objects of
-	 * your basic data type {@code T}. E.g. the chromosome length or the
+	 * your basic data type {@code T}. E.g., the chromosome length or the
 	 * {@code min} and {@code max} value of an {@code IntegerChromosome}.
 	 *
 	 * @param mapper the mapper function
@@ -77,7 +77,7 @@ interface XMLWriter<T> {
 	/**
 	 * Maps this writer to a different base type. Mapping to a different data
 	 * type is necessary when you are going to write <em>sub</em>-objects of
-	 * your basic data type {@code T}. E.g. the chromosome length or the
+	 * your basic data type {@code T}. E.g., the chromosome length or the
 	 * {@code min} and {@code max} value of an {@code IntegerChromosome}.
 	 *
 	 * @param mapper the mapper function
@@ -109,10 +109,9 @@ interface XMLWriter<T> {
 	/**
 	 * Writes the attribute with the given {@code name} to the current
 	 * <em>outer</em> element.
-	 *
-	 * <pre>{@code
+	 * {@snippet lang="java":
 	 * final XMLWriter<String> writer1 = elem("element", attr("attribute"));
-	 * }</pre>
+	 * }
 	 *
 	 * @param name the attribute name
 	 * @param <T> the writer base type
@@ -139,7 +138,7 @@ interface XMLWriter<T> {
 	}
 
 	/**
-	 * Create a new {@code XMLWriter}, which writes a XML element with the given
+	 * Create a new {@code XMLWriter}, which writes an XML element with the given
 	 * name and writes the given children into it.
 	 *
 	 * @param name the root element name

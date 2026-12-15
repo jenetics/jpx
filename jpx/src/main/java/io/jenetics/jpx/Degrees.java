@@ -76,7 +76,9 @@ public final class Degrees
 	 *         range of {@code [0..360]}
 	 */
 	private Degrees(final double value) {
-		if (value < MIN_VALUE || value >= MAX_VALUE) {
+		if (Double.compare(value, MIN_VALUE) < 0 ||
+			Double.compare(value, MAX_VALUE) >= 0)
+		{
 			throw new IllegalArgumentException(format(
 				"%f not in the range [0, 360).", value
 			));
@@ -140,8 +142,7 @@ public final class Degrees
 
 	@Override
 	public boolean equals(final Object obj) {
-		return obj == this ||
-			obj instanceof Degrees deg &&
+		return obj instanceof Degrees deg &&
 			Double.compare(deg._value, _value) == 0;
 	}
 
@@ -171,7 +172,7 @@ public final class Degrees
 	/**
 	 * Create a new {@code Degrees} object with the given radians value.
 	 *
-	 * @param radians the radians value
+	 * @param radians the radian value
 	 * @return a new {@code Degrees} object
 	 * @throws IllegalArgumentException if the give value is not within the
 	 *         range of {@code [0..2*Pi]}
