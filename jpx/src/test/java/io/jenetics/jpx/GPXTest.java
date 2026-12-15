@@ -56,6 +56,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMResult;
@@ -66,6 +69,7 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 import io.jenetics.jpx.GPX.Reader.Mode;
 import io.jenetics.jpx.GPX.Version;
@@ -76,6 +80,45 @@ import io.jenetics.jpx.Length.Unit;
  * @author <a href="mailto:franz.wilhelmstoetter@gmail.com">Franz Wilhelmstötter</a>
  */
 public class GPXTest extends XMLStreamTestBase<GPX> {
+
+	@Test
+	public void extensions() throws ParserConfigurationException, IOException {
+		final var dbf = DocumentBuilderFactory.newInstance();
+		final var db = dbf.newDocumentBuilder();
+		final var doc = db.newDocument();
+		final var extensions = doc.createElement("extensions");
+		doc.appendChild(extensions);
+
+		final var content = doc.createElement("content");
+		content.setTextContent("Some content");
+		extensions.appendChild(content);
+
+		GPX gpx = GPX.builder()
+			.extensions(doc)
+			.build();
+
+		GPX.Writer.DEFAULT.write(gpx, System.out);
+	}
+
+	@Test
+	public void foo1() throws ParserConfigurationException, IOException {
+		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+		DocumentBuilder db = dbf.newDocumentBuilder();
+		Document doc = db.newDocument();
+		Element ext = doc.createElement("extensions");
+		Element elem = doc.createElement( "property");
+		elem.setAttribute("name", "my_attribute");
+		elem.setTextContent("Some Attribute Value");
+
+		ext.appendChild(elem);
+		doc.appendChild(ext);
+
+		GPX gpx = GPX.builder()
+			.extensions(doc)
+			.build();
+
+		GPX.Writer.of(new Indent("    ")).write(gpx, System.out);
+	}
 
 	@Override
 	public Supplier<GPX> factory(Random random) {

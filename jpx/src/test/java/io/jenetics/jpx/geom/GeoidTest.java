@@ -19,6 +19,8 @@
  */
 package io.jenetics.jpx.geom;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.Stream;
@@ -27,8 +29,12 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import io.jenetics.jpx.GPX;
+import io.jenetics.jpx.GPX.Reader.Mode;
 import io.jenetics.jpx.Length;
 import io.jenetics.jpx.Point;
+import io.jenetics.jpx.Track;
+import io.jenetics.jpx.TrackSegment;
 import io.jenetics.jpx.WayPoint;
 import io.jenetics.jpx.WayPointTest;
 
@@ -134,6 +140,38 @@ public class GeoidTest {
 			.collect(GEOID.toPathLength());
 
 		Assert.assertNotNull(length);
+	}
+
+	//@Test
+	public void speed() throws IOException  {
+		final String resource = "/io/jenetics/jpx/geom/Track_1.gpx";
+
+		final GPX gpx;
+		try (InputStream in = getClass().getResourceAsStream(resource)) {
+			gpx = GPX.Reader.of(Mode.LENIENT).read(in);
+		}
+
+		GPX.Writer.of(new GPX.Writer.Indent("    ")).write(gpx, System.out);
+
+		final List<WayPoint> points = gpx.tracks()
+			.flatMap(Track::segments)
+			.flatMap(TrackSegment::points)
+			.toList();
+
+		/*
+		Point p0 = points.get(0);
+		for (int i = 1; i < points.size(); ++i) {
+			final Point p1 = points.get(i);
+			final Optional<Speed> speed = Geoid.DEFAULT.speed(p0, p1);
+			speed
+				.map(s -> s.to(Unit.KILOMETERS_PER_HOUR))
+				.ifPresent(System.out::println);
+
+			p0 = p1;
+		}
+
+		 */
+
 	}
 
 }
