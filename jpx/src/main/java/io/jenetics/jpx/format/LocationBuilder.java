@@ -15,6 +15,8 @@
  */
 package io.jenetics.jpx.format;
 
+import java.text.ParsePosition;
+
 import io.jenetics.jpx.Latitude;
 import io.jenetics.jpx.Length;
 import io.jenetics.jpx.Longitude;
@@ -99,18 +101,50 @@ final class LocationBuilder {
 		elevation = meters;
 	}
 
-	Location build() {
-		final var lat = _latitude == null
+	Location build(final CharSequence text, final ParsePosition pos) {
+		final Double latitude = _latitude == null
 			? null
-			: Latitude.ofDegrees(_latitudeSign*_latitude);
-		final var lon = _longitude == null
+			: _latitudeSign*_latitude;
+		final Double longitude = _longitude == null
 			? null
-			: Longitude.ofDegrees(_longitudeSign*_longitude);
+			: _longitudeSign*_longitude;
+
+		validateCoordinate(
+			"Latitude", latitude, Latitude.MIN_DEGREES, Latitude.MAX_DEGREES,
+			text, pos
+		);
+		validateCoordinate(
+			"Longitude", longitude, Longitude.MIN_DEGREES, Longitude.MAX_DEGREES,
+			text, pos
+		);
+
+		final var lat = latitude == null ? null : Latitude.ofDegrees(latitude);
+		final var lon = longitude == null ? null : Longitude.ofDegrees(longitude);
 		final var ele = elevation == null
 			? null
 			: Length.of(elevation, Length.Unit.METER);
 
 		return Location.of(lat, lon, ele);
+	}
+
+	private static void validateCoordinate(
+		final String name,
+		final Double value,
+		final double min,
+		final double max,
+		final CharSequence text,
+		final ParsePosition pos
+	) {
+		if (value != null &&
+			(Double.compare(value, min) < 0 || Double.compare(value, max) > 0))
+		{
+			pos.setErrorIndex(pos.getIndex());
+			throw new ParseException(
+				"%s %s is not in range [%s, %s].".formatted(name, value, min, max),
+				text,
+				pos.getIndex()
+			);
+		}
 	}
 
 }

@@ -541,14 +541,7 @@ public final class LocationFormatter {
 			format.parse(text, pos, builder);
 		}
 
-		try {
-			return builder.build();
-		} catch (IllegalArgumentException e) {
-			pos.setErrorIndex(pos.getIndex());
-			final var error = new ParseException(e.getMessage(), text, pos.getIndex());
-			error.initCause(e);
-			throw error;
-		}
+		return builder.build(text, pos);
 	}
 
 	/**
