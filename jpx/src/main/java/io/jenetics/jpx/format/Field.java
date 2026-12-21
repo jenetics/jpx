@@ -26,6 +26,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.ParsePosition;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -222,32 +223,19 @@ abstract sealed class Field
 	}
 
 	static Optional<Field> ofPattern(final String pattern) {
-		// TODO better?
-		for (int i = 0; i < pattern.length(); ++i) {
-			switch (pattern.charAt(i)) {
-				case 'L': {
-					final String p = pattern.replace('L', 'D');
-					return Optional.of(new LatitudeDegree(p));
-				}
-				case 'D': return Optional.of(new LatitudeDegree(pattern));
-				case 'M': return Optional.of(new LatitudeMinute(pattern));
-				case 'S': return Optional.of(new LatitudeSecond(pattern));
-				case 'l': {
-					final String p = pattern.replace('l','d');
-					return Optional.of(new LongitudeDegree(p));
-				}
-				case 'd': return Optional.of(new LongitudeDegree(pattern));
-				case 'm': return Optional.of(new LongitudeMinute(pattern));
-				case 's': return Optional.of(new LongitudeSecond(pattern));
-				case 'E': return Optional.of(new Elevation(pattern));
-				case 'H': {
-					final String p = pattern.replace('H', 'E');
-					return Optional.of(new Elevation(p));
-				}
-			}
-		}
-
-		return Optional.empty();
+		return pattern.chars()
+			.mapToObj(c -> switch (c) {
+				case 'D', 'L' -> new LatitudeDegree(pattern.replace('L', 'D'));
+				case 'M' -> new LatitudeMinute(pattern);
+				case 'S' -> new LatitudeSecond(pattern);
+				case 'd', 'l' -> new LongitudeDegree(pattern.replace('l', 'd'));
+				case 'm' -> new LongitudeMinute(pattern);
+				case 's' -> new LongitudeSecond(pattern);
+				case 'E', 'H' -> new Elevation(pattern.replace('H', 'E'));
+				default -> null;
+			})
+			.filter(Objects::nonNull)
+			.findFirst();
 	}
 
 }
