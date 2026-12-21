@@ -163,6 +163,7 @@ public record Geoid(Ellipsoid ellipsoid) implements Serializable {
 		double lambda0;
 
 		int iteration = 0;
+		boolean notConverged;
 		do {
 			lambda0 = lambda;
 
@@ -217,10 +218,11 @@ public record Geoid(Ellipsoid ellipsoid) implements Serializable {
 				(sigma + C*sinsigma*(cos2sigmam +
 					C*cossigma*(-1 + 2*cos2sigmam2)));
 
-		} while (iteration++ < DISTANCE_ITERATION_MAX &&
-			(abs((lambda - lambda0)/lambda) > DISTANCE_ITERATION_EPSILON));
+			notConverged =
+				abs((lambda - lambda0)/lambda) > DISTANCE_ITERATION_EPSILON;
+		} while (++iteration < DISTANCE_ITERATION_MAX && notConverged);
 
-		if (iteration >= DISTANCE_ITERATION_MAX) {
+		if (notConverged) {
 			throw new ArithmeticException(format(
 				"Calculating distance between %s and %s didn't converge.",
 				start, end
