@@ -16,11 +16,11 @@
 package io.jenetics.jpx.format;
 
 import static java.lang.Math.abs;
-import static java.lang.Math.floor;
 import static java.math.RoundingMode.DOWN;
 import static java.math.RoundingMode.HALF_EVEN;
 import static java.util.Objects.requireNonNull;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
@@ -57,6 +57,10 @@ abstract sealed class Field
 
 	private boolean _prefixSign = false;
 	private boolean _absolute = false;
+
+	// Units per degree and decimal places of the finest coordinate field.
+	private int _coordinateScale;
+	private int _coordinateFractionDigits;
 
 	private final AtomicReference<NumberFormat> _format = new AtomicReference<>();
 
@@ -130,22 +134,45 @@ abstract sealed class Field
 	 * @return the parsed double value
 	 */
 	final double parse(final CharSequence in, final ParsePosition pos) {
-		int i = pos.getIndex();
-		String s = in.toString();
-		boolean strictWidth = 1 < _format.get().getMinimumIntegerDigits();
+		final int start = pos.getIndex();
+		String input = in.toString();
+		final boolean strictWidth = 1 < _format.get().getMinimumIntegerDigits();
+		final int end = strictWidth ? start + toPattern().length() : in.length();
+		if (end > in.length()) {
+			throw parseError(in, pos, start);
+		}
 		if (strictWidth) {
-			int end = i + toPattern().length();
-			s = in.subSequence(0, end).toString();
+			input = input.substring(0, end);
 		}
 
-		final Number n = parse0(s, pos);
-
-		if (i == pos.getIndex()) {
-			pos.setErrorIndex(i);
-			throw new ParseException("Not found " + toPattern(), in, i);
+		final Number number = parse0(input, pos);
+		if (number == null || start == pos.getIndex()) {
+			throw parseError(in, pos, start);
 		}
 
-		return n.doubleValue();
+		final double value = number.doubleValue();
+		if (!Double.isFinite(value) || strictWidth &&
+			(pos.getIndex() != end ||
+				!format(value).equals(input.substring(start, end))))
+		{
+			throw parseError(in, pos, start);
+		}
+		if ((_type == 'M' || _type == 'S' || _type == 'm' || _type == 's') &&
+			(value < 0 || value >= 60))
+		{
+			throw parseError(in, pos, start);
+		}
+
+		return value;
+	}
+
+	private ParseException parseError(
+		final CharSequence in,
+		final ParsePosition pos,
+		final int index
+	) {
+		pos.setErrorIndex(index);
+		return new ParseException("Invalid " + toPattern(), in, index);
 	}
 
 	private Number parse0(final String value, final ParsePosition pos) {
@@ -155,16 +182,43 @@ abstract sealed class Field
 	}
 
 
-	static double toMinutes(final double degrees) {
-		final double dd = abs(degrees);
-		return (dd - floor(dd)) * 60.0;
+	final void setCoordinatePrecision(final int scale, final int fractionDigits) {
+		_coordinateScale = scale;
+		_coordinateFractionDigits = fractionDigits;
 	}
 
-	static double toSeconds(final double degrees) {
-		final double dd = abs(degrees);
-		final double d = floor(dd);
-		final double m = floor((dd - d) * 60.0);
-		return (dd - d - m / 60.0) * 3600.0;
+	// Round the whole coordinate before extracting its fields, so that a
+	// rounded 60 seconds or minutes carries into the preceding field.
+	private BigDecimal roundedCoordinate(final double degrees) {
+		return BigDecimal.valueOf(abs(degrees))
+			.multiply(BigDecimal.valueOf(_coordinateScale))
+			.setScale(_coordinateFractionDigits, HALF_EVEN);
+	}
+
+	final double toDegrees(final double degrees) {
+		return _coordinateScale == 0
+			? degrees
+			: Math.copySign(
+				roundedCoordinate(degrees)
+					.divideToIntegralValue(BigDecimal.valueOf(_coordinateScale))
+					.doubleValue(),
+				degrees
+			);
+	}
+
+	final double toMinutes(final double degrees) {
+		final BigDecimal value = roundedCoordinate(degrees);
+		return (_coordinateScale == 60
+			? value
+			: value.divideToIntegralValue(BigDecimal.valueOf(60)))
+			.remainder(BigDecimal.valueOf(60))
+			.doubleValue();
+	}
+
+	final double toSeconds(final double degrees) {
+		return roundedCoordinate(degrees)
+			.remainder(BigDecimal.valueOf(60))
+			.doubleValue();
 	}
 
 	static Optional<Field> ofPattern(final String pattern) {

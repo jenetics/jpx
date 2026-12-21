@@ -56,7 +56,7 @@ final class LocationBuilder {
 	}
 
 	void addLatitude(final double degrees) {
-		if (degrees < 0.0) {
+		if (Double.compare(degrees, 0.0) < 0) {
 			_latitudeSign = -1;
 		}
 		if (_latitude == null) {
@@ -78,7 +78,7 @@ final class LocationBuilder {
 	}
 
 	void addLongitude(final double degrees) {
-		if (degrees < 0.0) {
+		if (Double.compare(degrees, 0.0) < 0) {
 			_longitudeSign = -1;
 		}
 		if (_longitude == null) {

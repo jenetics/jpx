@@ -60,19 +60,15 @@ final class ConstFormat implements Format {
 		final int start = pos.getIndex();
 		final int end = start + _value.length();
 
-		if (end <= in.length()) {
-			final var s = in.subSequence(start, end).toString();
-			if (s.equals(_value)) {
-				pos.setIndex(end);
-			} else {
-				pos.setErrorIndex(start);
-				throw new ParseException(
-					String.format("Not found constant '%s'", _value),
-					in,
-					start
-				);
-			}
+		if (end > in.length() ||
+			!in.subSequence(start, end).toString().equals(_value))
+		{
+			pos.setErrorIndex(start);
+			throw new ParseException(
+				String.format("Not found constant '%s'", _value), in, start
+			);
 		}
+		pos.setIndex(end);
 	}
 
 	@Override
