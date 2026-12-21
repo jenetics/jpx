@@ -21,6 +21,7 @@ package io.jenetics.jpx.format;
 
 import java.text.ParsePosition;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Base interface for formatting and parsing a location.
@@ -72,5 +73,9 @@ sealed interface Format
 	 * @return a string representation of the format pattern
 	 */
 	String toPattern();
+
+	default Stream<Format> flattened() {
+		return Stream.of(this);
+	}
 
 }

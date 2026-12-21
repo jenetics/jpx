@@ -24,6 +24,7 @@ import static java.util.Objects.requireNonNull;
 import java.text.ParsePosition;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * @author <a href="mailto:franz.wilhelmstoetter@gmail.com">Franz Wilhelmstötter</a>
@@ -60,6 +61,11 @@ final class OptionalFormat implements Format {
 			pos.setIndex(index);
 			pos.setErrorIndex(errorIndex);
 		}
+	}
+
+	@Override
+	public Stream<Format> flattened() {
+		return _format.flattened();
 	}
 
 	@Override

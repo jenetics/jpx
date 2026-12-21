@@ -47,7 +47,7 @@ final class LatitudeSecond extends Field {
 	public Optional<String> format(final Location loc) {
 		return loc.latitude()
 			.map(Latitude::toDegrees)
-			.map(Field::toSeconds)
+			.map(this::toSeconds)
 			.map(this::format);
 	}
 

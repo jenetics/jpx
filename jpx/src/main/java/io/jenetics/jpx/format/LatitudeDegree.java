@@ -53,6 +53,7 @@ final class LatitudeDegree extends Field {
 		return loc.latitude()
 			.map(Latitude::toDegrees)
 			.map(d -> isAbsolute() ? abs(d) : d)
+			.map(this::toDegrees)
 			.map(this::format);
 	}
 

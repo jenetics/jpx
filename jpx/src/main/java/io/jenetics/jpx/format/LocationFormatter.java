@@ -46,6 +46,12 @@ import io.jenetics.jpx.Longitude;
  *
  * A formatter created from a pattern can be used as many times as necessary, it
  * is immutable and is thread-safe.
+ * <p>
+ * The predefined machine-readable ISO formatters use the legacy string syntax
+ * of ISO 6709:2008, Annex H. Complete location strings end with {@code /}.
+ * Elevation fields include the identifier {@code CRSWGS_84} and assume WGS 84
+ * ellipsoidal height in meters; no datum conversion is performed. Latitude,
+ * longitude and elevation formatters are fragments of a complete location.
  *
  * <table class="striped">
  * <caption><b>Pattern Letters and Symbols</b></caption>
@@ -321,75 +327,75 @@ public final class LocationFormatter {
 		ofPattern("D°MM''SS.SSS\"X d°mm''ss.sss\"x[ E.EE'm']");
 
 	/**
-	 * ISO 6709 conform latitude format, short: <em>{@code +DD.DD}</em>.
+	 * ISO 6709:2008 latitude format, short: <em>{@code +DD.DD}</em>.
 	 */
 	public static final LocationFormatter ISO_LAT_SHORT = ofPattern("+DD.DD");
 
 	/**
-	 * ISO 6709 conform latitude format, medium: <em>{@code +DDMM.MMM}</em>.
+	 * ISO 6709:2008 latitude format, medium: <em>{@code +DDMM.MMM}</em>.
 	 */
 	public static final LocationFormatter ISO_LAT_MEDIUM = ofPattern("+DDMM.MMM");
 
 	/**
-	 * ISO 6709 conform latitude format, long: <em>{@code +DDMMSS.SS}</em>.
+	 * ISO 6709:2008 latitude format, long: <em>{@code +DDMMSS.SS}</em>.
 	 */
 	public static final LocationFormatter ISO_LAT_LONG = ofPattern("+DDMMSS.SS");
 
 	/**
-	 * ISO 6709 conform longitude format, short: <em>{@code +ddd.dd}</em>.
+	 * ISO 6709:2008 longitude format, short: <em>{@code +ddd.dd}</em>.
 	 */
 	public static final LocationFormatter ISO_LON_SHORT = ofPattern("+ddd.dd");
 
 	/**
-	 * ISO 6709 conform longitude format, medium: <em>{@code +dddmm.mmm}</em>.
+	 * ISO 6709:2008 longitude format, medium: <em>{@code +dddmm.mmm}</em>.
 	 */
 	public static final LocationFormatter ISO_LON_MEDIUM = ofPattern("+dddmm.mmm");
 
 	/**
-	 * ISO 6709 conform longitude format, long: <em>{@code +dddmmss.ss}</em>.
+	 * ISO 6709:2008 longitude format, long: <em>{@code +dddmmss.ss}</em>.
 	 */
 	public static final LocationFormatter ISO_LON_LONG = ofPattern("+dddmmss.ss");
 
 	/**
-	 * ISO 6709 conform elevation format, short: <em>{@code +E'CRS'}</em>.
+	 * ISO 6709:2008 elevation format, short: <em>{@code +E'CRSWGS_84'}</em>.
 	 */
-	public static final LocationFormatter ISO_ELE_SHORT = ofPattern("+E'CRS'");
+	public static final LocationFormatter ISO_ELE_SHORT = ofPattern("+E'CRSWGS_84'");
 
 	/**
-	 * ISO 6709 conform elevation format, medium: <em>{@code +E.E'CRS'}</em>.
+	 * ISO 6709:2008 elevation format, medium: <em>{@code +E.E'CRSWGS_84'}</em>.
 	 */
-	public static final LocationFormatter ISO_ELE_MEDIUM = ofPattern("+E.E'CRS'");
+	public static final LocationFormatter ISO_ELE_MEDIUM = ofPattern("+E.E'CRSWGS_84'");
 
 	/**
-	 * ISO 6709 conform elevation format, long: <em>{@code +E.EE'CRS'}</em>.
+	 * ISO 6709:2008 elevation format, long: <em>{@code +E.EE'CRSWGS_84'}</em>.
 	 */
-	public static final LocationFormatter ISO_ELE_LONG = ofPattern("+E.EE'CRS'");
+	public static final LocationFormatter ISO_ELE_LONG = ofPattern("+E.EE'CRSWGS_84'");
 
 	/**
-	 * ISO 6709 conform location format, short:
-	 * <em>{@code +DD.DD+ddd.dd[+E'CRS']}</em>.
+	 * ISO 6709:2008 location format, short:
+	 * <em>{@code +DD.DD+ddd.dd[+E'CRSWGS_84']/}</em>.
 	 */
 	public static final LocationFormatter ISO_SHORT =
-		ofPattern("+DD.DD+ddd.dd[+E'CRS']");
+		ofPattern("+DD.DD+ddd.dd[+E'CRSWGS_84']/");
 
 	/**
-	 * ISO 6709 conform location format, medium:
-	 * <em>{@code +DDMM.MMM+dddmm.mmm[+E.E'CRS']}</em>.
+	 * ISO 6709:2008 location format, medium:
+	 * <em>{@code +DDMM.MMM+dddmm.mmm[+E.E'CRSWGS_84']/}</em>.
 	 */
 	public static final LocationFormatter ISO_MEDIUM =
-		ofPattern("+DDMM.MMM+dddmm.mmm[+E.E'CRS']");
+		ofPattern("+DDMM.MMM+dddmm.mmm[+E.E'CRSWGS_84']/");
 
 	/**
-	 * ISO 6709 conform location format, medium:
-	 * <em>{@code +DDMMSS.SS+dddmmss.ss[+E.EE'CRS']}</em>.
+	 * ISO 6709:2008 location format, long:
+	 * <em>{@code +DDMMSS.SS+dddmmss.ss[+E.EE'CRSWGS_84']/}</em>.
 	 */
 	public static final LocationFormatter ISO_LONG =
-		ofPattern("+DDMMSS.SS+dddmmss.ss[+E.EE'CRS']");
+		ofPattern("+DDMMSS.SS+dddmmss.ss[+E.EE'CRSWGS_84']/");
 
 	private final List<Format> _formats;
 
 	private LocationFormatter(final List<Format> formats) {
-		_formats = List.copyOf(formats);
+		_formats = ConstFormat.merge(formats);
 	}
 
 	/**
@@ -512,6 +518,8 @@ public final class LocationFormatter {
 	 * from the specified start ParsePosition. The entire length of the text
 	 * does not have to be parsed, the {@link ParsePosition} will be updated with
 	 * the index at the end of parsing.
+	 * The start position may equal the text length, allowing empty patterns and
+	 * absent optional fields to be parsed at the end of the input.
 	 *
 	 * @param text the text to parse, not null
 	 * @param pos the position to parse from, updated with length parsed and the
@@ -524,7 +532,7 @@ public final class LocationFormatter {
 		requireNonNull(text);
 		requireNonNull(pos);
 
-		if (pos.getIndex() < 0 || text.length() <= pos.getIndex()) {
+		if (pos.getIndex() < 0 || text.length() < pos.getIndex()) {
 			throw new IndexOutOfBoundsException(pos.getIndex());
 		}
 
@@ -533,7 +541,7 @@ public final class LocationFormatter {
 			format.parse(text, pos, builder);
 		}
 
-		return builder.build();
+		return builder.build(text, pos);
 	}
 
 	/**
@@ -649,7 +657,7 @@ public final class LocationFormatter {
 			LongitudeEW x = null;
 			Elevation E = null;
 
-			for (var format : _formats) {
+			for (var format : _formats.stream().flatMap(Format::flattened).toList()) {
 				switch (format) {
 					case LatitudeDegree latd -> {
 						if (D == null) {
@@ -795,6 +803,25 @@ public final class LocationFormatter {
 			if (s != null) {
 				m.setTruncate(true);
 			}
+
+			if (M != null) {
+				final int scale = S == null ? 60 : 3600;
+				final int digits = (S == null ? M : S).getMinimumFractionDigits();
+				D.setCoordinatePrecision(scale, digits);
+				M.setCoordinatePrecision(scale, digits);
+				if (S != null) {
+					S.setCoordinatePrecision(scale, digits);
+				}
+			}
+			if (m != null) {
+				final int scale = s == null ? 60 : 3600;
+				final int digits = (s == null ? m : s).getMinimumFractionDigits();
+				d.setCoordinatePrecision(scale, digits);
+				m.setCoordinatePrecision(scale, digits);
+				if (s != null) {
+					s.setCoordinatePrecision(scale, digits);
+				}
+			}
 		}
 
 		private static IllegalArgumentException iae(final String message) {
@@ -816,6 +843,11 @@ public final class LocationFormatter {
 			final var tokens = new Tokens(tokenize(pattern));
 			while (tokens.hasNext()) {
 				var token = tokens.next();
+				if (quote && !token.equals("'")) {
+					final var fs = optional ? formats : _formats;
+					fs.add(ConstFormat.of(token));
+					continue;
+				}
 				switch (token) {
 					case "X" -> {
 						List<Format> fs = optional ? formats : _formats;
@@ -858,45 +890,34 @@ public final class LocationFormatter {
 						List<Format> fs = optional ? formats : _formats;
 						for (int i = 0; i < signs; ++i)
 							fs.add(Plus.INSTANCE);
+						signs = 0;
 
 						if (tokens.after().filter("'"::equals).isPresent()) {
 							fs.add(ConstFormat.of("'"));
 							tokens.next();
 							break;
 						}
-						if (quote) {
-							if (tokens.before().isPresent()) {
-								fs.add(ConstFormat.of(
-									tokens.before()
-										.orElseThrow(AssertionError::new)
-								));
-							}
-							quote = false;
-						} else {
-							quote = true;
-						}
+						quote = !quote;
 					}
 					default -> {
 						List<Format> fs = optional ? formats : _formats;
-						if (!quote) {
-							final var field = Field.ofPattern(token);
-							if (field.isPresent()) {
-								final var f = field.get();
+						final var field = Field.ofPattern(token);
+						if (field.isPresent()) {
+							final var f = field.get();
 
-								// Maybe first add some sign formats.
-								if (0 < signs) {
-									// One goes to the field.
-									f.setPrefixSign(true);
-									for (int i = 1; i < signs; i++) {
-										// The rest will be Plus.
-										fs.add(Plus.INSTANCE);
-									}
+							// Maybe first add some sign formats.
+							if (0 < signs) {
+								// One goes to the field.
+								f.setPrefixSign(true);
+								for (int i = 1; i < signs; i++) {
+									// The rest will be Plus.
+									fs.add(Plus.INSTANCE);
 								}
-
-								fs.add(f);
-							} else {
-								fs.add(ConstFormat.of(token));
 							}
+
+							fs.add(f);
+						} else {
+							fs.add(ConstFormat.of(token));
 						}
 						signs = 0;
 					}
@@ -926,6 +947,11 @@ public final class LocationFormatter {
 			char pc = '\0';
 			for (int i = 0; i < pattern.length(); ++i) {
 				final char c = pattern.charAt(i);
+				if (quote && c != '\'') {
+					token.append(c);
+					pc = c;
+					continue;
+				}
 
 				switch (c) {
 					case '\'':
@@ -1004,12 +1030,6 @@ public final class LocationFormatter {
 		@Override
 		public String next() {
 			return _tokens.get(_index++);
-		}
-
-		Optional<String> before() {
-			return _index - 1 > 0
-				? Optional.of(_tokens.get(_index - 2))
-				: Optional.empty();
 		}
 
 		Optional<String> after() {

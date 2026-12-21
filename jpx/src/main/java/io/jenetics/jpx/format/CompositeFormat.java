@@ -22,6 +22,7 @@ package io.jenetics.jpx.format;
 import java.text.ParsePosition;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 /**
@@ -34,7 +35,7 @@ final class CompositeFormat implements Format {
 	private final List<Format> _formats;
 
 	private CompositeFormat(final List<Format> formats) {
-		_formats = List.copyOf(formats);
+		_formats = ConstFormat.merge(formats);
 	}
 
 	@Override
@@ -61,6 +62,11 @@ final class CompositeFormat implements Format {
 		for(var format : _formats) {
 			format.parse(in, pos, builder);
 		}
+	}
+
+	@Override
+	public Stream<Format> flattened() {
+		return _formats.stream().flatMap(Format::flattened);
 	}
 
 	@Override
