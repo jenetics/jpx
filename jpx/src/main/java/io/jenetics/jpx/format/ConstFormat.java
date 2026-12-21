@@ -23,6 +23,8 @@ import static java.util.Objects.requireNonNull;
 import static io.jenetics.jpx.format.LocationFormatter.PROTECTED_CHARS;
 
 import java.text.ParsePosition;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -93,6 +95,28 @@ final class ConstFormat implements Format {
 		return quoted
 			? "'" + out + "'"
 			: out.toString();
+	}
+
+	// Adjacent literals must be escaped together: otherwise closing and opening
+	// quotes can become an escaped apostrophe when their patterns are joined.
+	static List<Format> merge(final List<Format> formats) {
+		final var merged = new ArrayList<Format>();
+		final var literal = new StringBuilder();
+		for (var format : formats) {
+			if (format instanceof ConstFormat constant) {
+				literal.append(constant._value);
+			} else {
+				if (!literal.isEmpty()) {
+					merged.add(of(literal.toString()));
+					literal.setLength(0);
+				}
+				merged.add(format);
+			}
+		}
+		if (!literal.isEmpty()) {
+			merged.add(of(literal.toString()));
+		}
+		return List.copyOf(merged);
 	}
 
 	static ConstFormat of(final String value) {

@@ -159,7 +159,7 @@ abstract sealed class Field
 			throw parseError(in, pos, start);
 		}
 		if ((_type == 'M' || _type == 'S' || _type == 'm' || _type == 's') &&
-			(value < 0 || value >= 60))
+			(Double.compare(value, 0.0) < 0 || value >= 60))
 		{
 			throw parseError(in, pos, start);
 		}

@@ -35,7 +35,7 @@ final class CompositeFormat implements Format {
 	private final List<Format> _formats;
 
 	private CompositeFormat(final List<Format> formats) {
-		_formats = List.copyOf(formats);
+		_formats = ConstFormat.merge(formats);
 	}
 
 	@Override

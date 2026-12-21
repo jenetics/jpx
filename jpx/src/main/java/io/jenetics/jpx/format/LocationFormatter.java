@@ -395,7 +395,7 @@ public final class LocationFormatter {
 	private final List<Format> _formats;
 
 	private LocationFormatter(final List<Format> formats) {
-		_formats = List.copyOf(formats);
+		_formats = ConstFormat.merge(formats);
 	}
 
 	/**
@@ -518,6 +518,8 @@ public final class LocationFormatter {
 	 * from the specified start ParsePosition. The entire length of the text
 	 * does not have to be parsed, the {@link ParsePosition} will be updated with
 	 * the index at the end of parsing.
+	 * The start position may equal the text length, allowing empty patterns and
+	 * absent optional fields to be parsed at the end of the input.
 	 *
 	 * @param text the text to parse, not null
 	 * @param pos the position to parse from, updated with length parsed and the
@@ -530,7 +532,7 @@ public final class LocationFormatter {
 		requireNonNull(text);
 		requireNonNull(pos);
 
-		if (pos.getIndex() < 0 || text.length() <= pos.getIndex()) {
+		if (pos.getIndex() < 0 || text.length() < pos.getIndex()) {
 			throw new IndexOutOfBoundsException(pos.getIndex());
 		}
 
@@ -539,7 +541,14 @@ public final class LocationFormatter {
 			format.parse(text, pos, builder);
 		}
 
-		return builder.build();
+		try {
+			return builder.build();
+		} catch (IllegalArgumentException e) {
+			pos.setErrorIndex(pos.getIndex());
+			final var error = new ParseException(e.getMessage(), text, pos.getIndex());
+			error.initCause(e);
+			throw error;
+		}
 	}
 
 	/**
@@ -841,6 +850,11 @@ public final class LocationFormatter {
 			final var tokens = new Tokens(tokenize(pattern));
 			while (tokens.hasNext()) {
 				var token = tokens.next();
+				if (quote && !token.equals("'")) {
+					final var fs = optional ? formats : _formats;
+					fs.add(ConstFormat.of(token));
+					continue;
+				}
 				switch (token) {
 					case "X" -> {
 						List<Format> fs = optional ? formats : _formats;
@@ -883,45 +897,34 @@ public final class LocationFormatter {
 						List<Format> fs = optional ? formats : _formats;
 						for (int i = 0; i < signs; ++i)
 							fs.add(Plus.INSTANCE);
+						signs = 0;
 
 						if (tokens.after().filter("'"::equals).isPresent()) {
 							fs.add(ConstFormat.of("'"));
 							tokens.next();
 							break;
 						}
-						if (quote) {
-							if (tokens.before().isPresent()) {
-								fs.add(ConstFormat.of(
-									tokens.before()
-										.orElseThrow(AssertionError::new)
-								));
-							}
-							quote = false;
-						} else {
-							quote = true;
-						}
+						quote = !quote;
 					}
 					default -> {
 						List<Format> fs = optional ? formats : _formats;
-						if (!quote) {
-							final var field = Field.ofPattern(token);
-							if (field.isPresent()) {
-								final var f = field.get();
+						final var field = Field.ofPattern(token);
+						if (field.isPresent()) {
+							final var f = field.get();
 
-								// Maybe first add some sign formats.
-								if (0 < signs) {
-									// One goes to the field.
-									f.setPrefixSign(true);
-									for (int i = 1; i < signs; i++) {
-										// The rest will be Plus.
-										fs.add(Plus.INSTANCE);
-									}
+							// Maybe first add some sign formats.
+							if (0 < signs) {
+								// One goes to the field.
+								f.setPrefixSign(true);
+								for (int i = 1; i < signs; i++) {
+									// The rest will be Plus.
+									fs.add(Plus.INSTANCE);
 								}
-
-								fs.add(f);
-							} else {
-								fs.add(ConstFormat.of(token));
 							}
+
+							fs.add(f);
+						} else {
+							fs.add(ConstFormat.of(token));
 						}
 						signs = 0;
 					}
@@ -1034,12 +1037,6 @@ public final class LocationFormatter {
 		@Override
 		public String next() {
 			return _tokens.get(_index++);
-		}
-
-		Optional<String> before() {
-			return _index - 1 > 0
-				? Optional.of(_tokens.get(_index - 2))
-				: Optional.empty();
 		}
 
 		Optional<String> after() {

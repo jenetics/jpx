@@ -23,6 +23,7 @@ import static io.jenetics.jpx.format.LocationFormatter.ISO_LAT_SHORT;
 import static io.jenetics.jpx.format.LocationFormatter.ISO_LONG;
 import static io.jenetics.jpx.format.LocationFormatter.ISO_LON_LONG;
 import static io.jenetics.jpx.format.LocationFormatter.ISO_LON_MEDIUM;
+import static io.jenetics.jpx.format.LocationFormatter.ISO_LON_SHORT;
 import static io.jenetics.jpx.format.LocationFormatter.ISO_MEDIUM;
 import static io.jenetics.jpx.format.LocationFormatter.ISO_SHORT;
 import static io.jenetics.jpx.format.LocationFormatter.ofPattern;
@@ -46,6 +47,9 @@ public class LocationFormatterRegressionTest extends Fixture {
 	) {
 		assertEquals(formatter.format(location), expected);
 		assertEquals(formatter.parse(expected), parsed);
+		final var reconstructed = ofPattern(formatter.toPattern());
+		assertEquals(reconstructed.format(location), expected);
+		assertEquals(reconstructed.parse(expected), parsed);
 	}
 
 	@DataProvider
@@ -66,7 +70,17 @@ public class LocationFormatterRegressionTest extends Fixture {
 			{ofPattern("[D MM]"), latitude(12.75), "12 45", latitude(12.75)},
 			{ofPattern("[DX]"), latitude(-12), "12S", latitude(-12)},
 			{ofPattern("d[ mm]"), longitude(12.75), "12 45", longitude(12.75)},
-			{ofPattern("[dx]"), longitude(-12), "12W", longitude(-12)}
+			{ofPattern("[dx]"), longitude(-12), "12W", longitude(-12)},
+			{ofPattern("D'pre''post'"), latitude(12), "12pre'post", latitude(12)},
+			{ofPattern("D'pre''''post'"), latitude(12), "12pre''post", latitude(12)},
+			{ofPattern("D'X'"), latitude(12), "12X", latitude(12)},
+			{ofPattern("D'[+X]'"), latitude(12), "12[+X]", latitude(12)},
+			{ofPattern("D'D''D'"), latitude(12), "12D'D", latitude(12)},
+			{ofPattern("D'aD''D'"), latitude(12), "12aD'D", latitude(12)},
+			{ofPattern("D'D''''D'"), latitude(12), "12D''D", latitude(12)},
+			{ofPattern("D['D''D']"), latitude(12), "12D'D", latitude(12)},
+			{ofPattern("D'D'''"), latitude(12), "12D'", latitude(12)},
+			{ofPattern("D'''D'"), latitude(12), "12'D", latitude(12)}
 		};
 	}
 
@@ -106,7 +120,15 @@ public class LocationFormatterRegressionTest extends Fixture {
 			{ISO_LAT_MEDIUM.toPattern(), "+1260.000"},
 			{ISO_LAT_LONG.toPattern(), "+125960.00"},
 			{"D M", "12 -1"}, {"d m", "12 60"},
-			{"d m s", "12 59 60"}, {"D M S", "12 59 -1"}
+			{"d m s", "12 59 60"}, {"D M S", "12 59 -1"},
+			{"D M", "12 -0"}, {"d m", "12 -0"},
+			{"D M S", "12 0 -0"}, {"d m s", "12 0 -0"},
+			{ISO_LAT_SHORT.toPattern(), "+91.00"},
+			{ISO_LAT_SHORT.toPattern(), "-91.00"},
+			{ISO_LON_SHORT.toPattern(), "+181.00"},
+			{ISO_LON_SHORT.toPattern(), "-181.00"},
+			{ISO_LAT_MEDIUM.toPattern(), "+9000.001"},
+			{ISO_LON_LONG.toPattern(), "+1800000.01"}
 		};
 	}
 
@@ -152,5 +174,61 @@ public class LocationFormatterRegressionTest extends Fixture {
 		final ParsePosition pos = new ParsePosition(2);
 		assertEquals(ISO_LAT_SHORT.parse("xx+12.34tail", pos), latitude(12.34));
 		assertEquals(pos.getIndex(), 8);
+	}
+
+	@Test(dataProvider = "emptyPatterns")
+	public void emptyLocationRoundTrip(final String pattern) {
+		final var formatter = ofPattern(pattern);
+		final var empty = Location.of(null, null);
+		assertEquals(formatter.format(empty), "");
+		assertEquals(formatter.parse(""), empty);
+
+		final var pos = new ParsePosition(2);
+		assertEquals(formatter.parse("xx", pos), empty);
+		assertEquals(pos.getIndex(), 2);
+	}
+
+	@DataProvider
+	public Object[] emptyPatterns() {
+		return new String[] {"", "[]", "[D]", "[DX]", "[D MM]", "[d mm]", "[D][d]"};
+	}
+
+	@Test
+	public void requiredFieldAtEndOfInput() {
+		assertThrows(ParseException.class, () -> ofPattern("D").parse(""));
+		assertThrows(ParseException.class, () -> ofPattern("DX").parse("12"));
+		assertThrows(ParseException.class, () -> ofPattern("'text'").parse(""));
+	}
+
+	@Test
+	public void invalidParsePosition() {
+		assertThrows(IndexOutOfBoundsException.class,
+			() -> ofPattern("[D]").parse("12", new ParsePosition(-1)));
+		assertThrows(IndexOutOfBoundsException.class,
+			() -> ofPattern("[D]").parse("12", new ParsePosition(3)));
+	}
+
+	@Test
+	public void outOfRangeParsePosition() {
+		final var pos = new ParsePosition(2);
+		assertThrows(ParseException.class,
+			() -> ISO_LAT_SHORT.parse("xx+91.00tail", pos));
+		assertEquals(pos.getErrorIndex(), 8);
+	}
+
+	@Test
+	public void longitudeDegreesAndMinutes() {
+		assertEquals(longitude(12, 30), longitude(12.5));
+		assertEquals(longitude(-12, 30), longitude(-12.5));
+		assertEquals(longitude(0, 30), longitude(0.5));
+		assertEquals(longitude(-0.0, 30), longitude(-0.5));
+	}
+
+	@Test
+	public void longitudeDegreesMinutesAndSeconds() {
+		assertEquals(longitude(12, 30, 0), longitude(12.5));
+		assertEquals(longitude(-12, 30, 0), longitude(-12.5));
+		assertEquals(longitude(-0.0, 30, 0), longitude(-0.5));
+		assertEquals(longitude(-0.0, 0, 36), longitude(-0.01));
 	}
 }

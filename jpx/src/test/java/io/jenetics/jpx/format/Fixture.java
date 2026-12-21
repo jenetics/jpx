@@ -44,12 +44,12 @@ abstract class Fixture {
 	}
 
 	protected Location longitude(final double d, final double m) {
-		final var sign = d >= 0.0 ? 1 : -1;
-		return longitude((Math.abs(d) + m/60.0*sign));
+		final var sign = Double.compare(d, 0.0) < 0 ? -1 : 1;
+		return longitude((Math.abs(d) + m/60.0)*sign);
 	}
 
 	protected Location longitude(final double d, final double m, final double s) {
-		final var sign = d >= 0.0 ? 1 : -1;
+		final var sign = Double.compare(d, 0.0) < 0 ? -1 : 1;
 		return longitude((Math.abs(d) + m/60.0 + s/3600.0)*sign);
 	}
 
