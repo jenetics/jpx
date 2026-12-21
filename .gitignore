@@ -53,3 +53,4 @@ jpx/nbdist/
 .settings/
 .classpath
 *.iml
+*.DS_Store
