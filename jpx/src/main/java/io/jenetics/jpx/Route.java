@@ -241,6 +241,7 @@ public final class Route implements Iterable<WayPoint>, Serializable {
 			.src(_source)
 			.links(_links)
 			.number(_number)
+			.type(_type)
 			.extensions(_extensions)
 			.points(_points);
 	}

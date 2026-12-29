@@ -195,6 +195,16 @@ public class TrackTest extends XMLStreamTestBase<Track> {
 	}
 
 	@Test
+	public void toBuilderPreservesType() {
+		for (String type : new String[]{"cycling", null}) {
+			final Track track = Track.builder().type(type).build();
+			final Track copy = track.toBuilder().build();
+
+			Assert.assertEquals(copy.getType().orElse(null), type);
+		}
+	}
+
+	@Test
 	public void equalsVerifier() {
 		EqualsVerifier.forClass(Track.class)
 			.withIgnoredFields("_extensions")
