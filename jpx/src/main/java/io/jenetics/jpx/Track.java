@@ -248,6 +248,7 @@ public final class Track implements Iterable<TrackSegment>, Serializable {
 			.src(_source)
 			.links(_links)
 			.number(_number)
+			.type(_type)
 			.extensions(_extensions)
 			.segments(_segments);
 	}
