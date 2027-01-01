@@ -1940,6 +1940,12 @@ public final class GPX implements Serializable {
 			.orElse(null);
 	}
 
+	private static Bounds bounds(final GPX gpx) {
+		return gpx.getMetadata()
+			.flatMap(Metadata::getBounds)
+			.orElse(null);
+	}
+
 
 	// Define the needed writers for the different versions.
 	private static XMLWriters<GPX>
@@ -1958,6 +1964,7 @@ public final class GPX implements Serializable {
 			.v10(XMLWriter.elem("urlname").map(GPX::urlname))
 			.v10(XMLWriter.elem("time").map(GPX::time))
 			.v10(XMLWriter.elem("keywords").map(GPX::keywords))
+			.v10(Bounds.writer(formatter).map(GPX::bounds))
 			.v10(XMLWriter.elems(WayPoint.xmlWriter(Version.V10,"wpt", formatter)).map(GPX::getWayPoints))
 			.v11(XMLWriter.elems(WayPoint.xmlWriter(Version.V11,"wpt", formatter)).map(GPX::getWayPoints))
 			.v10(XMLWriter.elems(Route.xmlWriter(Version.V10, formatter)).map(GPX::getRoutes))
