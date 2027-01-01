@@ -47,6 +47,11 @@ enum LongitudeEW implements Format {
 		final LocationBuilder builder
 	) {
 		final int i = pos.getIndex();
+		if (i >= in.length()) {
+			pos.setErrorIndex(i);
+			throw new ParseException("Not found E/W", in, i);
+		}
+
 		switch (in.charAt(i)) {
 			case 'E' -> {
 				pos.setIndex(i + 1);

@@ -784,6 +784,46 @@ public class GPXTest extends XMLStreamTestBase<GPX> {
 		Assert.assertEquals(readV10("GPX_10-6.gpx").getMetadata(), Optional.of(expected));
 	}
 
+	@DataProvider
+	public Object[][] filesV10() {
+		return new Object[][] {
+			{"GPX_10-1.gpx"},
+			{"GPX_10-2.gpx"},
+			{"GPX_10-3.gpx"},
+			{"GPX_10-4.gpx"},
+			{"GPX_10-5.gpx"},
+			{"GPX_10-6.gpx"}
+		};
+	}
+
+	@Test(dataProvider = "filesV10")
+	public void writeGPXv10Metadata(final String name) throws IOException {
+		final GPX expected = readV10(name);
+		final String xml = GPX.Writer.DEFAULT.toString(expected);
+		final GPX actual = GPX.Reader.of(Version.V10, Mode.STRICT).fromString(xml);
+
+		Assert.assertEquals(actual.getMetadata(), expected.getMetadata());
+	}
+
+	@Test
+	public void writeGPXv10Bounds() {
+		final GPX gpx = GPX.builder(Version.V10, "JPX")
+			.metadata(md -> md
+				.keywords("poles")
+				.bounds(Bounds.of(-90, -180, 90, 180)))
+			.addWayPoint(wp -> wp.lat(0).lon(0))
+			.build();
+
+		final String xml = GPX.Writer.of(Indent.NULL).toString(gpx);
+		final int bounds = xml.indexOf(
+			"<bounds minlat=\"-90\" minlon=\"-180\" maxlat=\"90\" maxlon=\"180\">"
+		);
+
+		// The GPX 1.0 schema puts 'bounds' between 'keywords' and 'wpt'.
+		Assert.assertTrue(bounds > xml.indexOf("</keywords>"), xml);
+		Assert.assertTrue(bounds < xml.indexOf("<wpt "), xml);
+	}
+
 	private GPX readV10(final String name) throws IOException {
 		final String resource = "/io/jenetics/jpx/" + name;
 		try (InputStream in = getClass().getResourceAsStream(resource)) {

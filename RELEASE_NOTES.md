@@ -1,5 +1,21 @@
 ## Release notes
 
+### Unreleased
+
+#### Bugs
+
+* Preserve negative subdegree coordinates when parsing ISO 6709 strings.
+* Carry rounded minutes and seconds into the preceding coordinate fields.
+* Validate and configure fields inside optional pattern sections.
+* Handle absent optional fields and reject truncated literals and malformed numeric fields.
+
+#### Compatibility
+
+* `LocationFormatter.ISO_SHORT`, `ISO_MEDIUM` and `ISO_LONG` now write and require
+  the terminating `/`. Predefined ISO elevation fields now write and require
+  `CRSWGS_84` instead of bare `CRS`. These formatters use the legacy ISO 6709:2008
+  string syntax and assume WGS 84 ellipsoidal heights in meters.
+
 ### [4.0.2](https://github.com/jenetics/jpx/releases/tag/v4.0.2)
 
 #### Bugs

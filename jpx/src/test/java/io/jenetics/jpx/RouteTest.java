@@ -184,6 +184,16 @@ public class RouteTest extends XMLStreamTestBase<Route> {
 	}
 
 	@Test
+	public void toBuilderPreservesType() {
+		for (String type : new String[]{"cycling", null}) {
+			final Route route = Route.builder().type(type).build();
+			final Route copy = route.toBuilder().build();
+
+			Assert.assertEquals(copy.getType().orElse(null), type);
+		}
+	}
+
+	@Test
 	public void equalsVerifier() {
 		EqualsVerifier.forClass(Route.class)
 			.withIgnoredFields("_extensions")

@@ -63,6 +63,67 @@ public class GeoidTest {
 		);
 	}
 
+	@Test
+	public void distanceConvergesAtIterationLimit() {
+		final Point start = WayPoint.of(0, 0);
+		final Point end = WayPoint.of(0.5, 179.59109);
+
+		Assert.assertEquals(
+			GEOID.distance(start, end).doubleValue(),
+			19_940_314.179258816,
+			0.001
+		);
+	}
+
+	@Test(expectedExceptions = ArithmeticException.class)
+	public void distanceDoesNotConverge() {
+		GEOID.distance(WayPoint.of(0, 0), WayPoint.of(0, 180));
+	}
+
+	@Test(dataProvider = "specialDistanceCases")
+	public void distanceSpecialCases(
+		final double startLatitude,
+		final double startLongitude,
+		final double endLatitude,
+		final double endLongitude,
+		final double expected
+	) {
+		final Point start = WayPoint.of(startLatitude, startLongitude);
+		final Point end = WayPoint.of(endLatitude, endLongitude);
+
+		Assert.assertEquals(
+			GEOID.distance(start, end).doubleValue(), expected, 0.001
+		);
+		Assert.assertEquals(
+			GEOID.distance(end, start).doubleValue(), expected, 0.001
+		);
+	}
+
+	@DataProvider(name = "specialDistanceCases")
+	public Object[][] specialDistanceCases() {
+		// Reference distances in meters: GeographicLib 2.1, Geodesic.WGS84.Inverse.
+		return new Object[][] {
+			// Equator.
+			{0, 0, 0, 1, 111_319.490793274},
+			// Meridian, including a crossing of the equator.
+			{0, 10, 45, 10, 4_984_944.377977744},
+			{-45, 10, 45, 10, 9_969_888.755955487},
+			// Shortest path across the antimeridian.
+			{45, 179, 45, -179, 157_689.666953825},
+			// Equator to each pole.
+			{0, 0, 90, 0, 10_001_965.729312724},
+			{0, 0, -90, 0, 10_001_965.729312724},
+			// Shortest path across each pole.
+			{89, 0, 89, 180, 223_387.729828400},
+			{-89, 0, -89, 180, 223_387.729828400},
+			// Longitude does not change the location of a pole.
+			{90, 0, 90, 120, 0},
+			{-90, 0, -90, 120, 0},
+			// Opposite poles.
+			{90, 0, -90, 0, 20_003_931.458625447}
+		};
+	}
+
 	@Test(dataProvider = "pointSizes")
 	public void collectPathLength(final int size) {
 		final Random random = new Random(123);
